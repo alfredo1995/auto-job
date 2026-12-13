@@ -14,6 +14,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
       VINEXT_KV_CACHE: bindings.kv({ id: "a68cc184af4b4b8cb026ab073fc1d96c" }),
+      SEARCH_HUB: bindings.worker({ worker: "search-providers" }),
     },
   }),
 });

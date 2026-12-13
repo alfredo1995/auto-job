@@ -17,6 +17,14 @@ const discoverySources = z.object({ items: z.array(z.object({
   feedbackRef: z.object({ searchId: z.uuid(), url: z.url() }).optional(),
 })) });
 
+async function searchHubFetch(url: URL, init: RequestInit) {
+  if ("WebSocketPair" in globalThis) {
+    const { env } = await import("cloudflare:workers");
+    if (env.SEARCH_HUB) return env.SEARCH_HUB.fetch(new Request(url, init));
+  }
+  return fetch(url, init);
+}
+
 function publishedVacancy(url: URL) {
   const hostname = url.hostname.replace(/^www\./, "");
   const pathname = url.pathname;
@@ -48,7 +56,7 @@ export function createHubSearchProvider() {
         "job vacancy career", params.query, params.company, params.location,
         params.work_mode?.replaceAll("_", " "), params.employment_type?.replaceAll("_", " "),
       ].filter(Boolean).join(" ").slice(0, 500);
-      const response = await fetch(endpoint, {
+      const response = await searchHubFetch(endpoint, {
         method: "POST",
         redirect: "error",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -69,7 +77,7 @@ export function createHubSearchProvider() {
       const { provider, results, execution } = searchResponse.parse(await response.json());
       const time = new Date().toISOString();
       const excluded = (params.exclude_keywords ?? []).map(keyword => keyword.trim().toLowerCase()).filter(Boolean);
-      const discovered = await fetch(new URL("/api/sources?status=available&minScore=70&limit=12", endpoint), {
+      const discovered = await searchHubFetch(new URL("/api/sources?status=available&minScore=70&limit=12", endpoint), {
         headers: { Authorization: `Bearer ${key}` }, redirect: "error", signal: AbortSignal.timeout(4000),
       }).then(async response => {
         if (!response.ok) { await response.body?.cancel(); return []; }
@@ -118,7 +126,7 @@ export async function reportHubConversions(candidates: Job[], saved: Job[]) {
   }).slice(0, 50);
   if (!items.length) return;
   try {
-    const response = await fetch(endpoint, {
+    const response = await searchHubFetch(endpoint, {
       method: "POST", redirect: "error",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({ items }), signal: AbortSignal.timeout(5000),
