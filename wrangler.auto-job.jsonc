@@ -1,0 +1,8 @@
+{
+  "name": "auto-job",
+  "main": "cloudflare/official-entrypoint.ts",
+  "compatibility_date": "2026-12-06",
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [{ "binding": "JOB_AGENT", "service": "job-agent-ai" }]
+}

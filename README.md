@@ -44,6 +44,12 @@ npm run build:vinext
 npm run deploy:vinext
 ```
 
+## Endereço oficial
+
+O Worker `auto-job` atende o domínio oficial e encaminha as requisições pelo Service Binding `JOB_AGENT` ao Worker `job-agent-ai`. O backend concentra os bindings do Supabase, do Inngest, do KV e do SEARCH PROVIDERS. O Inngest mantém uma única inscrição no backend. [Auto Job em produção](https://auto-job.ag7.workers.dev)
+
+Para publicar o Worker do endereço oficial, use `npm exec -- wrangler deploy --config wrangler.auto-job.jsonc` com o backend já implantado. O deploy da aplicação continua usando `npm run deploy:vinext`.
+
 # Job Agent AI
 
 Plataforma SaaS em Node.js e TypeScript para descoberta autônoma de vagas, análise de currículos e recomendação de oportunidades. Inclui fluxo completo de candidaturas (Etapa 8), agente autônomo com locks distribuídos e evidências (Etapas C, D, E) e UI de configuração do agente.
