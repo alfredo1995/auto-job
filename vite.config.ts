@@ -26,7 +26,7 @@ export default defineConfig({
         worker: {
           ...config.worker,
           compatibilityDate: "2026-12-06",
-          compatibilityFlags: ["nodejs_compat"],
+          compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
         },
       }),
       viteEnvironment: {

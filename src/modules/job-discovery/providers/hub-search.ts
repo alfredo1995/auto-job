@@ -33,7 +33,10 @@ function publishedVacancy(url: URL) {
 export function createHubSearchProvider() {
   const base = process.env.SEARCH_HUB_URL;
   const key = process.env.SEARCH_HUB_API_KEY;
-  if (!base || !key) return null;
+  if (!base || !key) {
+    console.warn("Configuração do Free Search Hub incompleta", { hasUrl: Boolean(base), hasKey: Boolean(key) });
+    return null;
+  }
   const endpoint = new URL("/api/search", base);
   if (endpoint.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(endpoint.hostname)) {
     throw new Error("SEARCH_HUB_URL precisa usar HTTPS");
@@ -51,8 +54,18 @@ export function createHubSearchProvider() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({ query, options: { maxResults: Math.min(params.limit, 50) } }),
         signal: AbortSignal.timeout(20000),
+      }).catch((error: unknown) => {
+        console.warn("Falha de transporte na pesquisa do Free Search Hub", {
+          timedOut: error instanceof Error && error.name === "TimeoutError",
+        });
+        throw error;
       });
-      if (!response.ok) throw new Error(`Free Search Hub respondeu HTTP ${response.status}`);
+      if (!response.ok) {
+        const status = response.status;
+        const cloudflareRoutingError = status === 530 && /\b1042\b/.test(await response.text());
+        console.warn("Free Search Hub recusou a pesquisa", { status, cloudflareRoutingError });
+        throw new Error(`Free Search Hub respondeu HTTP ${status}`);
+      }
       const { provider, results, execution } = searchResponse.parse(await response.json());
       const time = new Date().toISOString();
       const excluded = (params.exclude_keywords ?? []).map(keyword => keyword.trim().toLowerCase()).filter(Boolean);
