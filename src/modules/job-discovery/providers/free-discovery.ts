@@ -367,10 +367,26 @@ export function createDiscoveryProvider(): JobDiscoveryProvider {
   const hub = createHubSearchProvider();
   if (hub) {
     const fallback = createFreeDiscoveryProvider();
-    return { async search(params) {
-      const results = await hub.search(params).catch(() => []);
-      return results.length ? results : fallback.search(params);
-    } };
+    return {
+      async search(params) {
+        try {
+          const results = await hub.search(params);
+          if (results.length) return results;
+          console.warn("Hub search returned empty results, falling back to free discovery");
+          return fallback.search(params);
+        } catch (error) {
+          const isNetworkError =
+            error instanceof TypeError && error.message.includes("fetch") ||
+            error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+          if (isNetworkError) {
+            console.warn("Hub search network error, falling back to free discovery", { error: error instanceof Error ? error.message : String(error) });
+            return fallback.search(params);
+          }
+          console.error("Hub search failed with non-network error, not falling back", { error: error instanceof Error ? error.message : String(error) });
+          throw error;
+        }
+      },
+    };
   }
   const brave = createBraveSearchProvider();
   if (brave) {
