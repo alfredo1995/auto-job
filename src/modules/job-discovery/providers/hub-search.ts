@@ -58,7 +58,7 @@ export function createHubSearchProvider() {
       ].filter(Boolean).join(" ").slice(0, 500);
       const response = await searchHubFetch(endpoint, {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({ query, options: { maxResults: Math.min(params.limit, 50) } }),
         signal: AbortSignal.timeout(20000),
@@ -78,7 +78,7 @@ export function createHubSearchProvider() {
       const time = new Date().toISOString();
       const excluded = (params.exclude_keywords ?? []).map(keyword => keyword.trim().toLowerCase()).filter(Boolean);
       const discovered = await searchHubFetch(new URL("/api/sources?status=available&minScore=70&limit=12", endpoint), {
-        headers: { Authorization: `Bearer ${key}` }, redirect: "error", signal: AbortSignal.timeout(4000),
+        headers: { Authorization: `Bearer ${key}` }, redirect: "manual", signal: AbortSignal.timeout(4000),
       }).then(async response => {
         if (!response.ok) { await response.body?.cancel(); return []; }
         return discoverySources.parse(await response.json()).items;
@@ -127,7 +127,7 @@ export async function reportHubConversions(candidates: Job[], saved: Job[]) {
   if (!items.length) return;
   try {
     const response = await searchHubFetch(endpoint, {
-      method: "POST", redirect: "error",
+      method: "POST", redirect: "manual",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({ items }), signal: AbortSignal.timeout(5000),
     });

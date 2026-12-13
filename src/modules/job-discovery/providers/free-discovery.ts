@@ -376,7 +376,7 @@ export function createDiscoveryProvider(): JobDiscoveryProvider {
           return fallback.search(params);
         } catch (error) {
           const isNetworkError =
-            error instanceof TypeError && error.message.includes("fetch") ||
+            error instanceof TypeError && /^(?:fetch failed|failed to fetch)\b/i.test(error.message) ||
             error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
           if (isNetworkError) {
             console.warn("Hub search network error, falling back to free discovery", { error: error instanceof Error ? error.message : String(error) });

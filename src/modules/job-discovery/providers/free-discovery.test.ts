@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFreeDiscoveryProvider } from "./free-discovery";
+import { createDiscoveryProvider, createFreeDiscoveryProvider } from "./free-discovery";
 
 const wwrItem = (title: string, state: string, linkQuery: string) =>
   `<item><title>${title}</title><region>North America</region><country></country><state>${state}</state><category>Programming</category><type>Full-Time</type><description>&lt;p&gt;&lt;strong&gt;Headquarters:&lt;/strong&gt; Austin&lt;/p&gt;</description><pubDate>Wed, 10 Dec 2026 10:00:00 GMT</pubDate><guid>guid-${title}</guid><link>https://example.com/jobs/${encodeURIComponent(title)}?${linkQuery}</link></item>`;
@@ -25,6 +25,36 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("Roteamento do Search Hub", () => {
+  const params = { page: 1, limit: 20, sort_by: "date", sort_order: "desc" } as const;
+
+  beforeEach(() => {
+    vi.stubEnv("SEARCH_HUB_URL", "https://hub.example");
+    vi.stubEnv("SEARCH_HUB_API_KEY", "test-key");
+  });
+
+  it("recusa redirecionamentos sem reenviar a credencial ou consultar feeds", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, {
+      status: 302, headers: { Location: "https://other.example" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createDiscoveryProvider().search(params)).rejects.toThrow("HTTP 302");
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(new URL("https://hub.example/api/search"),
+      expect.objectContaining({ redirect: "manual" }));
+  });
+
+  it("propaga erros de configuração do runtime em vez de cair no fallback", async () => {
+    const error = new TypeError("Invalid redirect value. Enable the fetch_redirect_error compatibility flag.");
+    const fetchMock = vi.fn().mockRejectedValue(error);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(createDiscoveryProvider().search(params)).rejects.toBe(error);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("FreeDiscoveryProvider (Etapa 13)", () => {
