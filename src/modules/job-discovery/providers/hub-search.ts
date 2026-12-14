@@ -83,17 +83,18 @@ export function createHubSearchProvider() {
         if (!response.ok) { await response.body?.cancel(); return []; }
         return discoverySources.parse(await response.json()).items;
       }).catch(() => []);
-      const fromSearch = results.map(result => ({ ...result, provider, searchId: execution?.id, feedbackUrl: result.url }));
+      const fromSearch = results.map(result => ({ ...result, provider, searchId: execution?.id, feedbackUrl: result.url, isDiscovery: false }));
       const fromDiscovery = discovered.map(source => ({
         ...source, snippet: "", publishedAt: undefined, provider: source.provider ?? "discovery",
-        searchId: source.feedbackRef?.searchId, feedbackUrl: source.feedbackRef?.url,
+        searchId: source.feedbackRef?.searchId, feedbackUrl: source.feedbackRef?.url, isDiscovery: true,
       }));
       const seen = new Set<string>();
       const valid = [...fromDiscovery, ...fromSearch].flatMap(result => {
         const url = new URL(result.url);
         const text = `${result.title} ${result.snippet}`.toLowerCase();
-        if (url.protocol !== "https:" || !publishedVacancy(url) || seen.has(result.url) ||
+        if (url.protocol !== "https:" || seen.has(result.url) ||
             excluded.some(keyword => text.includes(keyword))) return [];
+        if (result.isDiscovery && !publishedVacancy(url)) return [];
         seen.add(result.url);
         return [jobSchema.parse({
           id: crypto.randomUUID(), source_id: null,
